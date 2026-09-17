@@ -18,6 +18,9 @@ export interface LabResultItem {
 export interface StructuredDocumentJson {
   doc_type: 'prescription' | 'lab_report' | 'discharge_summary' | 'other'
   date_on_document: string
+  confidence_score?: number // 0 - 100 percentage
+  confidence_reason?: string // Reason based on handwriting legibility & document clarity
+  image_url?: string // Data URL or storage public URL of captured original prescription image
   diagnoses: string[]
   medications: MedicationItem[]
   lab_results: LabResultItem[]
@@ -46,6 +49,8 @@ export function generateClientMockStructuredData(filename?: string, index: numbe
     return {
       doc_type: 'lab_report',
       date_on_document: '2026-08-28',
+      confidence_score: 94,
+      confidence_reason: 'Printed digital pathology report with sharp typography & clear contrast.',
       hospital_name: 'Apex Diagnostic & Pathology Labs',
       diagnoses: ['Impaired Fasting Glycemia', 'Mild Hypercholesterolemia'],
       medications: [],
@@ -90,10 +95,12 @@ export function generateClientMockStructuredData(filename?: string, index: numbe
     }
   }
 
-  // Variation 0: Standard Prescription
+  // Variation 0: Standard Prescription (with low confidence score 72% to trigger verification highlight)
   return {
     doc_type: 'prescription',
     date_on_document: '2026-08-20',
+    confidence_score: 72,
+    confidence_reason: 'Handwritten OPD prescription with fast cursive doctor handwriting and slanted rx abbreviations.',
     hospital_name: 'City General Hospital OPD',
     diagnoses: [
       'Type 2 Diabetes Mellitus',
@@ -139,6 +146,37 @@ export function generateClientMockStructuredData(filename?: string, index: numbe
       },
     ],
     doctor_notes: 'Diet advice: low sodium, low carbohydrate. Review after 10 days.',
+  }
+}
+
+/**
+ * Update document structured_json after doctor edit & verification
+ */
+export async function updateDocumentStructuredJson(
+  documentId: string,
+  updatedJson: StructuredDocumentJson
+): Promise<boolean> {
+  if (!documentId || documentId.startsWith('local-doc-')) {
+    return true
+  }
+  try {
+    const { error } = await supabase
+      .from('documents')
+      .update({
+        structured_json: updatedJson,
+        ocr_raw_text: `Doctor Verified on ${new Date().toLocaleDateString()}. Diagnoses: ${updatedJson.diagnoses.join(', ')}. Medications: ${updatedJson.medications.map(m => m.name).join(', ')}.`,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', documentId)
+
+    if (error) {
+      console.warn('Failed to update document structured_json:', error)
+      return false
+    }
+    return true
+  } catch (err) {
+    console.error('Error updating document in Supabase:', err)
+    return false
   }
 }
 
@@ -305,7 +343,13 @@ export async function processAndSaveOcr(
     structuredData = generateClientMockStructuredData(filename, docIndex)
   }
 
-  // 3. Persist OCR results into public.documents table
+  // Always store original image URL inside structured_json for instant doctor verification
+  if (imageBase64 && !structuredData.image_url) {
+    const mime = (imageFile as File)?.type || 'image/jpeg'
+    structuredData.image_url = `data:${mime};base64,${imageBase64}`
+  }
+
+  // 4. Persist OCR results into public.documents table
   if (documentId && !documentId.startsWith('local-doc-')) {
     try {
       // Try updating with ocr_status 'done' or 'completed'

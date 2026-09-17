@@ -23,7 +23,23 @@ export const ScreenSummary: React.FC = () => {
   const [departmentName, setDepartmentName] = useState<string>('General OPD')
   const [showReceipt, setShowReceipt] = useState(false)
   const [triage, setTriage] = useState<TriageResult | null>(null)
+  const [doctorNotes, setDoctorNotes] = useState<string | null>(null)
   const initialTriggerDone = useRef(false)
+
+  // Load doctor's prescription if available for this session
+  useEffect(() => {
+    if (!currentSession?.id) return
+    supabase
+      .from('clinical_summaries')
+      .select('physician_notes')
+      .eq('session_id', currentSession.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.physician_notes) {
+          setDoctorNotes(data.physician_notes)
+        }
+      })
+  }, [currentSession?.id])
 
   // Calming audio confirmation on screen load
   useEffect(() => {
@@ -275,6 +291,30 @@ export const ScreenSummary: React.FC = () => {
             </span>
           </div>
         </div>
+
+        {/* 🩺 DOCTOR'S ISSUED PRESCRIPTION CARD (IF VERIFIED BY PHYSICIAN) */}
+        {doctorNotes && (
+          <div className="w-full max-w-xl mb-6 bg-teal-50 border-2 border-teal-300 rounded-3xl p-6 text-left shadow-lg">
+            <div className="flex items-center justify-between mb-3 pb-2 border-b border-teal-200">
+              <span className="font-extrabold text-teal-950 text-base flex items-center gap-2">
+                <span>🩺</span>
+                <span>
+                  {language === 'mr'
+                    ? 'डॉक्टरांचे प्रिस्क्रिप्शन आणि सल्ला'
+                    : language === 'hi'
+                    ? 'डॉक्टर द्वारा जारी प्रिस्क्रिप्शन व सलाह'
+                    : "Doctor's Issued Prescription & Advice"}
+                </span>
+              </span>
+              <span className="text-xs font-bold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded-md border border-teal-300">
+                ✓ Official Doctor Rx
+              </span>
+            </div>
+            <pre className="text-sm font-semibold text-slate-900 whitespace-pre-wrap leading-relaxed font-sans mb-2">
+              {doctorNotes}
+            </pre>
+          </div>
+        )}
 
         {/* Audio Replay + Print Receipt row */}
         <div className="flex flex-wrap items-center justify-center gap-3 mb-6">

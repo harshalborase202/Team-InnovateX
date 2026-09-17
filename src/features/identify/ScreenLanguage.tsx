@@ -69,7 +69,6 @@ export const ScreenLanguage: React.FC<ScreenLanguageProps> = ({ onNext }) => {
                 <span className="text-3xl sm:text-4xl font-extrabold tracking-wide font-serif">
                   {opt.nativeName}
                 </span>
-                <span className="text-2xl ml-2">{opt.flagEmoji}</span>
               </div>
               <div className="flex items-center justify-between w-full">
                 <span

@@ -6,7 +6,6 @@ import {
 } from '../services/translations'
 import { speechService } from '../services/speech'
 import { Patient, Session } from '../types/database'
-import { triggerSosIncident, SosAlert } from '../services/sosService'
 
 export type TextSize = 'normal' | 'large' | 'extra-large'
 
@@ -21,6 +20,9 @@ interface KioskContextType {
   currentSession: Session | null
   setCurrentSession: (session: Session | null) => void
   isSpeaking: boolean
+  isVoiceEnabled: boolean
+  setIsVoiceEnabled: (enabled: boolean) => void
+  toggleVoice: () => void
   playAudio: (text: string, customLang?: string) => void
   stopAudio: () => void
   replayAudio: () => void
@@ -33,13 +35,8 @@ interface KioskContextType {
   setHighContrast: (enabled: boolean) => void
   isSettingsOpen: boolean
   setIsSettingsOpen: (open: boolean) => void
-  isHelpModalOpen: boolean
-  setIsHelpModalOpen: (open: boolean) => void
-  callForHelp: () => void
   isRedFlagActive: boolean
   setIsRedFlagActive: (active: boolean) => void
-  activeSosIncident: SosAlert | null
-  clearSosIncident: () => void
 }
 
 const KioskContext = createContext<KioskContextType | null>(null)
@@ -69,6 +66,9 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   })
 
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false)
+  const [isVoiceEnabled, setIsVoiceEnabledState] = useState<boolean>(() => {
+    return localStorage.getItem('medikiosk_voice_enabled') !== 'false'
+  })
   const [lastScreenPrompt, setLastScreenPrompt] = useState<string>('')
 
   // Sync speech service state
@@ -114,14 +114,39 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return opt ? opt.speechCode : 'hi-IN'
   }, [language])
 
+  const setIsVoiceEnabled = useCallback((enabled: boolean) => {
+    setIsVoiceEnabledState(enabled)
+    localStorage.setItem('medikiosk_voice_enabled', String(enabled))
+    if (!enabled) {
+      speechService.stop()
+    }
+  }, [])
+
+  const toggleVoice = useCallback(() => {
+    setIsVoiceEnabledState((prev) => {
+      const next = !prev
+      localStorage.setItem('medikiosk_voice_enabled', String(next))
+      if (!next) {
+        speechService.stop()
+      } else if (lastScreenPrompt) {
+        speechService.speak(lastScreenPrompt, getSpeechCode())
+      }
+      return next
+    })
+  }, [lastScreenPrompt, getSpeechCode])
+
   const playAudio = useCallback(
     (text: string, customLang?: string) => {
       if (!text) return
       setLastScreenPrompt(text)
+      if (!isVoiceEnabled) {
+        speechService.stop()
+        return
+      }
       const langCode = customLang || getSpeechCode()
       speechService.speak(text, langCode)
     },
-    [getSpeechCode]
+    [getSpeechCode, isVoiceEnabled]
   )
 
   const stopAudio = useCallback(() => {
@@ -137,9 +162,13 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const setScreenAudio = useCallback(
     (text: string) => {
       setLastScreenPrompt(text)
-      playAudio(text)
+      if (isVoiceEnabled) {
+        playAudio(text)
+      } else {
+        speechService.stop()
+      }
     },
-    [playAudio]
+    [playAudio, isVoiceEnabled]
   )
 
   const [department, setDepartmentState] = useState<string>(() => {
@@ -162,9 +191,7 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   })
 
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
-  const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false)
   const [isRedFlagActive, setIsRedFlagActive] = useState<boolean>(false)
-  const [activeSosIncident, setActiveSosIncident] = useState<SosAlert | null>(null)
 
   const setTextSize = useCallback((size: TextSize) => {
     setTextSizeState(size)
@@ -194,29 +221,6 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   }, [highContrast])
 
-  const callForHelp = useCallback(() => {
-    setIsHelpModalOpen(true)
-    const alertVoice =
-      t('helpAudioNotice') ||
-      'Hospital staff member has been alerted. Please remain seated, an assistant is on their way.'
-    playAudio(alertVoice)
-
-    // Fire real SOS — write to Supabase + BroadcastChannel + play chime
-    triggerSosIncident(
-      currentSession?.id ?? null,
-      currentPatient?.name ?? null,
-      (currentSession as any)?.token_number ?? null,
-      language
-    ).then((incident) => {
-      setActiveSosIncident(incident)
-    }).catch(console.warn)
-  }, [t, playAudio, currentSession, currentPatient, language])
-
-
-  const clearSosIncident = useCallback(() => {
-    setActiveSosIncident(null)
-  }, [])
-
   return (
     <KioskContext.Provider
       value={{
@@ -230,6 +234,9 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         currentSession,
         setCurrentSession,
         isSpeaking,
+        isVoiceEnabled,
+        setIsVoiceEnabled,
+        toggleVoice,
         playAudio,
         stopAudio,
         replayAudio,
@@ -240,13 +247,8 @@ export const KioskProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setHighContrast,
         isSettingsOpen,
         setIsSettingsOpen,
-        isHelpModalOpen,
-        setIsHelpModalOpen,
-        callForHelp,
         isRedFlagActive,
         setIsRedFlagActive,
-        activeSosIncident,
-        clearSosIncident,
       }}
     >
       {children}

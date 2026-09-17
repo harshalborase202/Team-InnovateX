@@ -126,6 +126,7 @@ Extract all clinical information into strict JSON:
 {
   "doc_type": "prescription" or "lab_report",
   "date_on_document": "YYYY-MM-DD" or "Recent",
+  "confidence_score": 85,
   "hospital_name": "Name of hospital or clinic if found",
   "diagnoses": ["Diagnosis 1", "Diagnosis 2"],
   "medications": [
@@ -135,7 +136,8 @@ Extract all clinical information into strict JSON:
     {"test": "Test Name (e.g. HbA1c)", "value": "7.2", "unit": "%", "reference_range": "< 5.7", "flag": "high"}
   ],
   "doctor_notes": "Summary of doctor advice or instructions"
-}`
+}
+Note: "confidence_score" must be an integer between 0 and 100 assessing how confident you are in the accuracy of the extracted handwriting/text.`
 
   const cleanBase64 = base64Image.replace(/^data:[^;]+;base64,/, '')
 

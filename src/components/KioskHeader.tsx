@@ -14,7 +14,7 @@ export const KioskHeader: React.FC<KioskHeaderProps> = ({
   stepNumber = 1,
   stepTitle,
 }) => {
-  const { t, isSpeaking, replayAudio, setIsSettingsOpen, highContrast } = useKiosk()
+  const { t, isSpeaking, isVoiceEnabled, toggleVoice, replayAudio, setIsSettingsOpen, highContrast } = useKiosk()
 
   return (
     <header
@@ -95,6 +95,29 @@ export const KioskHeader: React.FC<KioskHeaderProps> = ({
 
         {/* Right: Sound & Sugamyata (Accessibility Settings) Controls */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* User Voice Start/Stop Toggle Button */}
+          <button
+            id="kiosk-btn-toggle-voice"
+            onClick={toggleVoice}
+            type="button"
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm transition-all duration-200 cursor-pointer min-h-[48px] shadow-sm active:scale-95 ${
+              isVoiceEnabled
+                ? highContrast
+                  ? 'bg-yellow-400 text-black border-2 border-yellow-300'
+                  : 'bg-emerald-600 text-white border-2 border-emerald-500 hover:bg-emerald-700'
+                : 'bg-slate-100 text-slate-700 border-2 border-slate-300 hover:bg-slate-200'
+            }`}
+            title={isVoiceEnabled ? 'Voice Auto-Reader Enabled (Click to Stop)' : 'Voice Auto-Reader Disabled (Click to Start)'}
+            aria-label={isVoiceEnabled ? 'Disable Voice Reader' : 'Enable Voice Reader'}
+          >
+            <span className="text-lg sm:text-xl" role="img" aria-hidden="true">
+              {isVoiceEnabled ? '🔊' : '🔇'}
+            </span>
+            <span className="hidden sm:inline">
+              {isVoiceEnabled ? 'Voice: ON' : 'Voice: OFF'}
+            </span>
+          </button>
+
           {/* Quick Repeat Audio Speaker Button */}
           <button
             id="kiosk-btn-replay-audio"

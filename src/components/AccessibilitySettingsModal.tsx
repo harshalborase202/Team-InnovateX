@@ -23,6 +23,8 @@ export const AccessibilitySettingsModal: React.FC<AccessibilitySettingsModalProp
     highContrast,
     setHighContrast,
     isSpeaking,
+    isVoiceEnabled,
+    toggleVoice,
     replayAudio,
     playAudio,
   } = useKiosk()
@@ -172,6 +174,47 @@ export const AccessibilitySettingsModal: React.FC<AccessibilitySettingsModalProp
           </button>
         </div>
 
+        {/* ── 2.5. AUTO VOICE READER TOGGLE ── */}
+        <div className="mb-6 p-4 rounded-2xl bg-teal-50/70 border border-teal-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-2xl" role="img" aria-hidden="true">
+                {isVoiceEnabled ? '🔊' : '🔇'}
+              </span>
+              <span className="text-lg sm:text-xl font-extrabold text-teal-950">
+                {language === 'hi'
+                  ? 'आवाज़ पठन (Text to Speech)'
+                  : language === 'mr'
+                  ? 'आवाज वाचन (Text to Speech)'
+                  : 'Auto Voice Reader (Text to Speech)'}
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600">
+              {language === 'hi'
+                ? 'नया स्क्रीन खुलने या प्रश्न आने पर स्क्रीन पाठ स्वचालित रूप से बोलें'
+                : language === 'mr'
+                ? 'नवीन स्क्रीन किंवा प्रश्न आल्यावर स्वयंचलित आवाज सुरू ठेवा'
+                : 'Automatically speak questions and screen instructions when opened'}
+            </p>
+          </div>
+
+          <button
+            id="toggle-voice-enabled"
+            onClick={toggleVoice}
+            type="button"
+            className={`px-6 py-3.5 rounded-2xl font-extrabold text-base sm:text-lg border-2 transition-all cursor-pointer min-h-[52px] flex items-center justify-center gap-2.5 ${
+              isVoiceEnabled
+                ? 'bg-emerald-600 text-white border-emerald-700 shadow-md ring-3 ring-emerald-200'
+                : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
+            }`}
+            aria-pressed={isVoiceEnabled}
+            aria-label="Toggle auto voice reader"
+          >
+            <span>{isVoiceEnabled ? '🔊' : '🔇'}</span>
+            <span>{isVoiceEnabled ? 'Enabled (ON)' : 'Muted (OFF)'}</span>
+          </button>
+        </div>
+
         {/* ── 3. LANGUAGE SWITCHER ── */}
         <div className="mb-6">
           <label className="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2 mb-3">
@@ -208,7 +251,6 @@ export const AccessibilitySettingsModal: React.FC<AccessibilitySettingsModalProp
                       {opt.englishName}
                     </span>
                   </div>
-                  <span className="text-2xl ml-2">{opt.flagEmoji}</span>
                 </button>
               )
             })}
