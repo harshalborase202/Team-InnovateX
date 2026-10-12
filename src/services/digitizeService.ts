@@ -26,6 +26,8 @@ export interface StructuredDocumentJson {
   lab_results: LabResultItem[]
   doctor_notes?: string
   hospital_name?: string
+  doctor_verified?: boolean // Doctor explicitly approved & verified
+  verified_at?: string // Timestamp when doctor approved
 }
 
 export interface PatientDocumentRecord {

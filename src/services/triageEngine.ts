@@ -1,10 +1,10 @@
-﻿/**
+/**
  * triageEngine.ts
  * Multi-Doctor OPD Auto-Triage Engine for HealthNexa Kiosk
  *
  * Detects patient specialty from chief-complaint text using
  * multilingual keyword matching (mr / hi / en).
- * Pure function � no React, no side effects.
+ * Pure function - no React, no side effects.
  */
 
 export interface TriageResult {
@@ -37,11 +37,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Cardiology',
-      specialtyMr: '??????? ?????',
-      specialtyHi: '???? ??? ?????',
+      specialtyMr: 'हृदयरोग विभाग',
+      specialtyHi: 'हृदय रोग विभाग',
       room: 'Room 1',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. १',
+      roomHi: 'कमरा नं. १',
       doctor: 'Dr. A. Mehta, MD (Cardiology)',
       icon: 'heart',
       urgencyColor: 'bg-red-100',
@@ -57,11 +57,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Neurology',
-      specialtyMr: '??????????? ?????',
-      specialtyHi: '???????? ??????? ?????',
+      specialtyMr: 'न्युरॉलॉजी विभाग',
+      specialtyHi: 'तंत्रिका विज्ञान विभाग',
       room: 'Room 2',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. २',
+      roomHi: 'कमरा नं. २',
       doctor: 'Dr. R. Verma, DM (Neurology)',
       icon: 'brain',
       urgencyColor: 'bg-purple-100',
@@ -78,11 +78,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Orthopedics',
-      specialtyMr: '???? ? ????? ?????',
-      specialtyHi: '????? ?? ???? ?????',
+      specialtyMr: 'अस्थिरोग व हाडे विभाग',
+      specialtyHi: 'अस्थि एवं जोड़ विभाग',
       room: 'Room 3',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. ३',
+      roomHi: 'कमरा नं. ३',
       doctor: 'Dr. S. Kulkarni, MS (Ortho)',
       icon: 'bone',
       urgencyColor: 'bg-blue-100',
@@ -98,11 +98,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Dermatology',
-      specialtyMr: '???????? ?????',
-      specialtyHi: '????? ??? ?????',
+      specialtyMr: 'त्वचारोग विभाग',
+      specialtyHi: 'त्वचा रोग विभाग',
       room: 'Room 5',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. ५',
+      roomHi: 'कमरा नं. ५',
       doctor: 'Dr. P. Joshi, MD (Derm)',
       icon: 'skin',
       urgencyColor: 'bg-pink-100',
@@ -119,11 +119,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Gastroenterology',
-      specialtyMr: '????????? ?????',
-      specialtyHi: '???? ????? ?????',
+      specialtyMr: 'जठर व पचनसंस्था विभाग',
+      specialtyHi: 'उदर एवं पाचन रोग विभाग',
       room: 'Room 6',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. ६',
+      roomHi: 'कमरा नं. ६',
       doctor: 'Dr. M. Gupta, DM (Gastro)',
       icon: 'gastro',
       urgencyColor: 'bg-orange-100',
@@ -139,11 +139,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Ophthalmology',
-      specialtyMr: '????? ?????',
-      specialtyHi: '????? ?????',
+      specialtyMr: 'नेत्ररोग विभाग',
+      specialtyHi: 'नेत्र रोग विभाग',
       room: 'Room 7',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. ७',
+      roomHi: 'कमरा नं. ७',
       doctor: 'Dr. K. Desai, MS (Ophth)',
       icon: 'eye',
       urgencyColor: 'bg-cyan-100',
@@ -160,11 +160,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'ENT',
-      specialtyMr: '???-???-??? ?????',
-      specialtyHi: '???-???-??? ?????',
+      specialtyMr: 'कान-नाक-घसा विभाग',
+      specialtyHi: 'कान-नाक-गला विभाग',
       room: 'Room 8',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. ८',
+      roomHi: 'कमरा नं. ८',
       doctor: 'Dr. N. Patil, MS (ENT)',
       icon: 'ent',
       urgencyColor: 'bg-teal-100',
@@ -179,11 +179,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Paediatrics',
-      specialtyMr: '?????? ?????',
-      specialtyHi: '??? ??? ?????',
+      specialtyMr: 'बालरोग विभाग',
+      specialtyHi: 'बाल रोग विभाग',
       room: 'Room 9',
-      roomMr: '???? ???. ?',
-      roomHi: '???? ??. ?',
+      roomMr: 'खोली क्र. ९',
+      roomHi: 'कमरा नं. ९',
       doctor: 'Dr. S. More, MD (Paeds)',
       icon: 'child',
       urgencyColor: 'bg-yellow-100',
@@ -200,11 +200,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Endocrinology',
-      specialtyMr: '?????????? ?????',
-      specialtyHi: '?????????? ?????',
+      specialtyMr: 'एंडोक्रिनोलॉजी विभाग',
+      specialtyHi: 'एंडोक्रिनोलॉजी विभाग',
       room: 'Room 10',
-      roomMr: '???? ???. ??',
-      roomHi: '???? ??. ??',
+      roomMr: 'खोली क्र. १०',
+      roomHi: 'कमरा नं. १०',
       doctor: 'Dr. V. Singh, DM (Endo)',
       icon: 'endo',
       urgencyColor: 'bg-amber-100',
@@ -221,11 +221,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Urology',
-      specialtyMr: '???????????? ?????',
-      specialtyHi: '????? ??? ?????',
+      specialtyMr: 'मूत्ररोग विभाग',
+      specialtyHi: 'मूत्र रोग विभाग',
       room: 'Room 11',
-      roomMr: '???? ???. ??',
-      roomHi: '???? ??. ??',
+      roomMr: 'खोली क्र. ११',
+      roomHi: 'कमरा नं. ११',
       doctor: 'Dr. A. Jain, MS (Uro)',
       icon: 'urology',
       urgencyColor: 'bg-sky-100',
@@ -242,11 +242,11 @@ const TRIAGE_RULES: TriageRule[] = [
     ],
     result: {
       specialty: 'Psychiatry',
-      specialtyMr: '???????? ?????',
-      specialtyHi: '?????? ?????',
+      specialtyMr: 'मानसोपचार विभाग',
+      specialtyHi: 'मानसिक रोग विभाग',
       room: 'Room 12',
-      roomMr: '???? ???. ??',
-      roomHi: '???? ??. ??',
+      roomMr: 'खोली क्र. १२',
+      roomHi: 'कमरा नं. १२',
       doctor: 'Dr. L. Nair, MD (Psych)',
       icon: 'psych',
       urgencyColor: 'bg-violet-100',
@@ -258,11 +258,11 @@ const TRIAGE_RULES: TriageRule[] = [
 
 const AYUSH_ROUTE: Omit<TriageResult, 'estimatedWaitMinutes'> = {
   specialty: 'AYUSH (Ayurveda)',
-  specialtyMr: '???? (????????) ?????',
-  specialtyHi: '???? (????????) ?????',
+  specialtyMr: 'आयुष (आयुर्वेद) विभाग',
+  specialtyHi: 'आयुष (आयुर्वेद) विभाग',
   room: 'Room A1',
-  roomMr: '???? ???. ?-?',
-  roomHi: '???? ??. ?-?',
+  roomMr: 'खोली क्र. ए-१',
+  roomHi: 'कमरा नं. ए-१',
   doctor: 'Vd. D. Tiwari, BAMS',
   icon: 'ayush',
   urgencyColor: 'bg-emerald-100',
@@ -272,11 +272,11 @@ const AYUSH_ROUTE: Omit<TriageResult, 'estimatedWaitMinutes'> = {
 
 const GENERAL_MEDICINE_ROUTE: Omit<TriageResult, 'estimatedWaitMinutes'> = {
   specialty: 'General Medicine',
-  specialtyMr: '??????? ???????? ?????',
-  specialtyHi: '??????? ???????? ?????',
+  specialtyMr: 'सामान्य औषधोपचार विभाग',
+  specialtyHi: 'सामान्य चिकित्सा विभाग',
   room: 'Room 4',
-  roomMr: '???? ???. ?',
-  roomHi: '???? ??. ?',
+  roomMr: 'खोली क्र. ४',
+  roomHi: 'कमरा नं. ४',
   doctor: 'Dr. S. Sharma, MD',
   icon: 'general',
   urgencyColor: 'bg-teal-50',
@@ -327,4 +327,3 @@ export function detectSpecialty(
   const wait = getQueueWaitEstimate('Room 4')
   return { ...GENERAL_MEDICINE_ROUTE, estimatedWaitMinutes: wait }
 }
-

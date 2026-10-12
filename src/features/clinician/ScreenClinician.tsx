@@ -72,13 +72,57 @@ export const ScreenClinician: React.FC = () => {
     setClinicianEditJson(doc.structured_json ? JSON.parse(JSON.stringify(doc.structured_json)) : null)
   }
 
-  const handleSaveClinicianDocEdit = async () => {
+  const handleSaveClinicianDocEdit = async (isApproved: boolean = true) => {
     if (!activeClinicianDoc || !clinicianEditJson) return
-    await updateDocumentStructuredJson(activeClinicianDoc.id, clinicianEditJson)
+    const finalJson: StructuredDocumentJson = {
+      ...clinicianEditJson,
+      doctor_verified: isApproved,
+      verified_at: isApproved ? new Date().toISOString() : clinicianEditJson.verified_at,
+      confidence_score: isApproved ? 100 : (clinicianEditJson.confidence_score ?? 85),
+      confidence_reason: isApproved
+        ? `Verified & approved by Attending Physician Dr. S. Sharma, MD on ${new Date().toLocaleDateString()}`
+        : clinicianEditJson.confidence_reason,
+    }
+
+    await updateDocumentStructuredJson(activeClinicianDoc.id, finalJson)
     setScannedDocuments((prev) =>
-      prev.map((d) => (d.id === activeClinicianDoc.id ? { ...d, structured_json: clinicianEditJson } : d))
+      prev.map((d) => (d.id === activeClinicianDoc.id ? { ...d, structured_json: finalJson } : d))
     )
     setActiveClinicianDoc(null)
+  }
+
+  const handleDirectApproveDoc = async (doc: any) => {
+    const currentJson: StructuredDocumentJson = doc.structured_json || {}
+    const finalJson: StructuredDocumentJson = {
+      ...currentJson,
+      doctor_verified: true,
+      verified_at: new Date().toISOString(),
+      confidence_score: 100,
+      confidence_reason: `Verified & approved by Attending Physician Dr. S. Sharma, MD on ${new Date().toLocaleDateString()}`,
+    }
+
+    await updateDocumentStructuredJson(doc.id, finalJson)
+    setScannedDocuments((prev) =>
+      prev.map((d) => (d.id === doc.id ? { ...d, structured_json: finalJson } : d))
+    )
+  }
+
+  const handleAddMedicationRow = () => {
+    if (!clinicianEditJson) return
+    const currentMeds = clinicianEditJson.medications || []
+    setClinicianEditJson({
+      ...clinicianEditJson,
+      medications: [...currentMeds, { name: '', dose: '', frequency: '1-0-1' }],
+    })
+  }
+
+  const handleRemoveMedicationRow = (index: number) => {
+    if (!clinicianEditJson) return
+    const currentMeds = clinicianEditJson.medications || []
+    setClinicianEditJson({
+      ...clinicianEditJson,
+      medications: currentMeds.filter((_, idx) => idx !== index),
+    })
   }
 
   const getDocImageUrl = (storagePath?: string, structuredJson?: any) => {
@@ -892,20 +936,25 @@ export const ScreenClinician: React.FC = () => {
                       const s = doc.structured_json || {}
                       const meds = s.medications || []
                       const labs = s.lab_results || []
-                      const confidence = s.confidence_score ?? 85
-                      const isLowConfidence = confidence < 80
+                      const isVerified = s.doctor_verified === true
+                      const confidence = isVerified ? 100 : (s.confidence_score ?? 85)
+                      const isLowConfidence = !isVerified && confidence < 80
 
                       return (
                         <div
                           key={doc.id || idx}
                           className={`p-4 rounded-2xl border-2 transition-all shadow-xs relative ${
-                            isLowConfidence
+                            isVerified
+                              ? 'bg-emerald-50/90 border-emerald-500 ring-2 ring-emerald-200 text-emerald-950'
+                              : isLowConfidence
                               ? 'bg-amber-50/80 border-amber-400 ring-2 ring-amber-200'
                               : 'bg-white border-slate-200'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-bold uppercase bg-teal-100 text-teal-900 px-2 py-0.5 rounded">
+                            <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded ${
+                              isVerified ? 'bg-emerald-200 text-emerald-950 font-black' : 'bg-teal-100 text-teal-900'
+                            }`}>
                               {s.doc_type || doc.doc_type}
                             </span>
                             <span className="text-xs font-semibold text-slate-500">
@@ -913,9 +962,14 @@ export const ScreenClinician: React.FC = () => {
                             </span>
                           </div>
 
-                          {/* Confidence Badge */}
+                          {/* Confidence & Doctor Verification Badge */}
                           <div className="mb-2.5 flex items-center justify-between">
-                            {isLowConfidence ? (
+                            {isVerified ? (
+                              <span className="text-xs font-extrabold px-3 py-1 rounded-lg bg-emerald-600 text-white border border-emerald-700 shadow-xs flex items-center gap-1.5">
+                                <span>✓</span>
+                                <span>Doctor Verified (Approved)</span>
+                              </span>
+                            ) : isLowConfidence ? (
                               <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-200 text-amber-950 border border-amber-400">
                                 ⚠️ Low Confidence: {confidence}% (Verify)
                               </span>
@@ -975,6 +1029,20 @@ export const ScreenClinician: React.FC = () => {
                             >
                               ✏️ Verify / Edit
                             </button>
+                            {!isVerified ? (
+                              <button
+                                type="button"
+                                onClick={() => handleDirectApproveDoc(doc)}
+                                className="text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-500 px-3 py-1.5 rounded-lg cursor-pointer transition-all shadow-xs active:scale-95 ml-auto flex items-center gap-1"
+                              >
+                                <span>✓</span>
+                                <span>Approve & Verify</span>
+                              </button>
+                            ) : (
+                              <span className="text-xs font-black text-emerald-700 ml-auto flex items-center gap-1 bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg">
+                                <span>✓ Verified</span>
+                              </span>
+                            )}
                           </div>
                         </div>
                       )
@@ -1089,8 +1157,13 @@ export const ScreenClinician: React.FC = () => {
                     {/* MODE 2: Doctor Edit Form */}
                     {clinicianModalMode === 'edit' && clinicianEditJson && (
                       <div className="space-y-4 mb-4">
-                        <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs font-bold text-teal-900">
-                          ✏️ Doctor Verification Mode: Edit fields to match physical prescription.
+                        <div className="p-3 bg-teal-50 border border-teal-200 rounded-xl text-xs font-bold text-teal-900 flex items-center justify-between">
+                          <span>✏️ Doctor Verification Mode: Edit fields if medicine is different.</span>
+                          {clinicianEditJson.doctor_verified && (
+                            <span className="bg-emerald-600 text-white font-extrabold px-2 py-0.5 rounded text-[11px]">
+                              ✓ Verified
+                            </span>
+                          )}
                         </div>
 
                         <div>
@@ -1125,15 +1198,24 @@ export const ScreenClinician: React.FC = () => {
                         </div>
 
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                            Medications (Name | Dose | Frequency)
-                          </label>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="block text-xs font-bold text-slate-700 uppercase">
+                              Medications (Name | Dose | Frequency)
+                            </label>
+                            <button
+                              type="button"
+                              onClick={handleAddMedicationRow}
+                              className="text-xs font-extrabold text-teal-800 hover:text-teal-950 bg-teal-50 hover:bg-teal-100 border border-teal-300 px-2.5 py-0.5 rounded-lg cursor-pointer transition-all"
+                            >
+                              + Add Medicine
+                            </button>
+                          </div>
                           <div className="space-y-2">
                             {(clinicianEditJson.medications || []).map((med, idx) => (
-                              <div key={idx} className="flex gap-2">
+                              <div key={idx} className="flex gap-2 items-center">
                                 <input
                                   type="text"
-                                  placeholder="Name"
+                                  placeholder="Medicine Name"
                                   value={med.name}
                                   onChange={(e) => {
                                     const newMeds = [...(clinicianEditJson.medications || [])]
@@ -1164,6 +1246,14 @@ export const ScreenClinician: React.FC = () => {
                                   }}
                                   className="w-32 p-2 rounded-lg border border-slate-300 text-xs font-medium"
                                 />
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveMedicationRow(idx)}
+                                  className="text-red-500 hover:text-red-700 text-sm p-1 font-bold cursor-pointer"
+                                  title="Remove Medicine"
+                                >
+                                  🗑️
+                                </button>
                               </div>
                             ))}
                           </div>
@@ -1183,13 +1273,24 @@ export const ScreenClinician: React.FC = () => {
                           />
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={handleSaveClinicianDocEdit}
-                          className="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm shadow-md cursor-pointer"
-                        >
-                          💾 Save Verified Changes
-                        </button>
+                        {/* Dual Action Buttons: Save & Approve (Green) vs Save Draft */}
+                        <div className="flex flex-col sm:flex-row gap-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSaveClinicianDocEdit(true)}
+                            className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md cursor-pointer transition-all flex items-center justify-center gap-2 active:scale-98"
+                          >
+                            <span>✓</span>
+                            <span>Approve & Mark Doctor Verified</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveClinicianDocEdit(false)}
+                            className="py-3 px-4 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm cursor-pointer transition-all"
+                          >
+                            💾 Save Edits Only
+                          </button>
+                        </div>
                       </div>
                     )}
 
